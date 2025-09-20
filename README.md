@@ -23,7 +23,7 @@
 
 ## 🔗 Project Links  
 
-- 📑 **SIH Presentation** → [Final SIH Presentation](https://github.com/Aryan-s16/BharatVerse/SIH-Presentation.pdf)  
+- 📑 **SIH Presentation** → [Final SIH Presentation](https://github.com/Aryan-s16/BharatVerse/blob/9348970dc96d8693e28f7d743984355f71f54937/SIH-%20Presentation.pdf)  
 - 🎥 **Video Demonstration** → [Watch Video](https://youtu.be/5OqhOkwkqTs)  
 - 🚀 **Live Deployment** → [View Deployment](https://bharat-verse-theta.vercel.app)  
 - 💻 **Source Code** → [GitHub Repository](https://github.com/Aryan-s16/BharatVerse.git)  
