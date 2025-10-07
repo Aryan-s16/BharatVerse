@@ -14,6 +14,14 @@ import {
 } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 import { toast } from "react-hot-toast";
+import { uploadFileToStorage, insertHeritageGem } from "../lib/supabaseClient";
+
+// Mock user data for testing (use this in your parent component)
+export const mockUser = {
+  id: "550e8400-e29b-41d4-a716-446655440000", // Valid UUID format
+  name: "Heritage Explorer",
+  email: "explorer@bharatverse.com",
+};
 
 const UploadPage = ({ user, onSubmit, onCancel }) => {
   const [currentStep, setCurrentStep] = useState(1);
@@ -115,6 +123,7 @@ const UploadPage = ({ user, onSubmit, onCancel }) => {
   ];
 
   const categories = [
+    "Hidden Tourist Place",
     "Ancient Temple",
     "Historical Fort",
     "Royal Palace",
@@ -196,7 +205,6 @@ const UploadPage = ({ user, onSubmit, onCancel }) => {
         return false;
       }
       if (file.size > 10 * 1024 * 1024) {
-        // 10MB limit
         toast.error(`${file.name} is too large (max 10MB)`);
         return false;
       }
@@ -210,7 +218,7 @@ const UploadPage = ({ user, onSubmit, onCancel }) => {
       caption: "",
     }));
 
-    setImages((prev) => [...prev, ...newImages].slice(0, 8)); // Max 8 images
+    setImages((prev) => [...prev, ...newImages].slice(0, 8));
   };
 
   const removeImage = (id) => {
@@ -279,7 +287,7 @@ const UploadPage = ({ user, onSubmit, onCancel }) => {
               setIsRecording(false);
               stream.getTracks().forEach((track) => track.stop());
             }
-          }, 120000); // 2 minute max
+          }, 120000);
         })
         .catch((err) => {
           toast.error("Could not access microphone");
@@ -334,29 +342,143 @@ const UploadPage = ({ user, onSubmit, onCancel }) => {
     setCurrentStep((prev) => Math.max(prev - 1, 1));
   };
 
+  // UPDATED HANDLESUBMIT WITH PROPER UUID HANDLING
   const handleSubmit = async () => {
     if (!validateStep(currentStep)) {
       toast.error("Please complete all required fields");
       return;
     }
 
+    // Ensure user is authenticated
+    if (!user || !user.id) {
+      toast.error(
+        "You must be logged in to submit heritage gems. Please sign in and try again."
+      );
+      return;
+    }
+
     setIsSubmitting(true);
 
     try {
+      // Start upload process
+      toast.loading("Starting upload...", { id: "upload" });
+
+      // STEP 1: Upload all images
+      const uploadedImages = [];
+
+      for (let i = 0; i < images.length; i++) {
+        const image = images[i];
+
+        // Create unique filename
+        const timestamp = Date.now();
+        const random = Math.random().toString(36).substring(2);
+        const extension = image.file.name.split(".").pop();
+        const fileName = `images/${timestamp}-${random}.${extension}`;
+
+        try {
+          toast.loading(`Uploading image ${i + 1}/${images.length}...`, {
+            id: "upload",
+          });
+
+          // Upload to Supabase
+          const result = await uploadFileToStorage(image.file, fileName);
+
+          uploadedImages.push({
+            url: result.url,
+            path: result.path,
+            caption: image.caption || "",
+            originalName: image.file.name,
+            size: image.file.size,
+            type: image.file.type,
+            uploadedAt: new Date().toISOString(),
+          });
+
+          console.log(`Successfully uploaded image ${i + 1}:`, result);
+        } catch (error) {
+          console.error(`Failed to upload ${image.file.name}:`, error);
+          toast.error(`Failed to upload ${image.file.name}: ${error.message}`);
+        }
+      }
+
+      // Check if at least one image uploaded
+      if (uploadedImages.length === 0) {
+        throw new Error("No images uploaded successfully");
+      }
+
+      // STEP 2: Upload audio (if exists)
+      let audioUrl = null;
+      if (audioRecording && audioRecording.blob) {
+        try {
+          toast.loading("Uploading audio...", { id: "upload" });
+
+          const timestamp = Date.now();
+          const random = Math.random().toString(36).substring(2);
+          const audioFileName = `audio/${timestamp}-${random}.wav`;
+
+          const audioResult = await uploadFileToStorage(
+            audioRecording.blob,
+            audioFileName
+          );
+          audioUrl = audioResult.url;
+
+          console.log("Audio recording uploaded successfully:", audioResult);
+        } catch (error) {
+          console.error("Audio upload failed:", error);
+          toast.error("Audio upload failed but continuing with submission");
+        }
+      }
+
+      // STEP 3: Save to database
+      toast.loading("Saving to database...", { id: "upload" });
+
       const submissionData = {
-        ...formData,
-        images: images.map((img) => ({
-          file: img.file,
-          caption: img.caption,
-        })),
-        audioRecording: audioRecording?.blob,
-        submittedAt: new Date().toISOString(),
+        title: formData.title.trim(),
+        description: formData.description.trim(),
+        cultural_significance: formData.culturalSignificance.trim(),
+        state: formData.state,
+        city: formData.city.trim(),
+        category: formData.category,
+        coordinates: {
+          lat: formData.coordinates.lat
+            ? parseFloat(formData.coordinates.lat)
+            : null,
+          lng: formData.coordinates.lng
+            ? parseFloat(formData.coordinates.lng)
+            : null,
+        },
+        visit_date: formData.visitDate || null,
+        best_time_to_visit: formData.bestTimeToVisit.trim() || null,
+        how_to_reach: formData.howToReach.trim() || null,
+        accessibility: formData.accessibility.trim() || null,
+        local_tips: formData.localTips.trim() || null,
+        nearby_attractions: formData.nearbyAttractions || [],
+        tags: formData.tags || [],
+        is_hidden: formData.isHidden,
+        submitter_info: {
+          name: formData.submitterInfo.name || user.name || "",
+          email: formData.submitterInfo.email || user.email || "",
+          canContact: formData.submitterInfo.canContact,
+        },
+        submitter_id: user.id, // Use UUID string directly
+        images: uploadedImages,
+        audio_url: audioUrl,
+        submitted_at: new Date().toISOString(),
         status: "pending_review",
-        submitterId: user?.id,
       };
 
-      await onSubmit(submissionData);
-      toast.success("Thank you! Your submission has been sent for review.");
+      console.log("Prepared submission data:", submissionData);
+      console.log("User ID being used:", user.id);
+
+      // Insert into database
+      const result = await insertHeritageGem(submissionData);
+
+      console.log("Successfully submitted heritage gem:", result);
+
+      // Success!
+      toast.success(`🎉 "${formData.title}" submitted for review!`, {
+        id: "upload",
+        duration: 5000,
+      });
 
       // Reset form
       setFormData({
@@ -381,11 +503,43 @@ const UploadPage = ({ user, onSubmit, onCancel }) => {
           canContact: true,
         },
       });
+
       setImages([]);
+      setAudioRecording(null);
       setCurrentStep(1);
+
+      // Call original onSubmit if exists
+      if (onSubmit) {
+        await onSubmit(result);
+      }
     } catch (error) {
       console.error("Submission error:", error);
-      toast.error("Failed to submit. Please try again.");
+
+      let errorMessage = "Upload failed. Please try again.";
+      if (
+        error.message.includes("new row violates row-level security policy")
+      ) {
+        errorMessage =
+          "Database permission error. Please ensure you're properly logged in and try again.";
+      } else if (error.message.includes("invalid input syntax for type uuid")) {
+        errorMessage = "Invalid user ID format. Please refresh and try again.";
+      } else if (
+        error.message.includes("network") ||
+        error.message.includes("fetch")
+      ) {
+        errorMessage = "Network error. Check your internet connection.";
+      } else if (error.message.includes("storage")) {
+        errorMessage = "File upload failed. Check file sizes and try again.";
+      } else if (
+        error.message.includes("database") ||
+        error.message.includes("insert")
+      ) {
+        errorMessage = "Database error. Please try again or contact support.";
+      } else if (error.message) {
+        errorMessage = error.message;
+      }
+
+      toast.error(errorMessage, { id: "upload", duration: 6000 });
     } finally {
       setIsSubmitting(false);
     }
@@ -572,7 +726,7 @@ const UploadPage = ({ user, onSubmit, onCancel }) => {
               </label>
 
               <div
-                className={`border-2 border-dashed rounded-xl p-8 text-center transition-colors ${
+                className={`border-2 border-dashed rounded-xl p-8 text-center transition-colors cursor-pointer ${
                   dragActive
                     ? "border-saffron-500 bg-saffron-50"
                     : "border-gray-300 hover:border-saffron-400"
@@ -622,7 +776,7 @@ const UploadPage = ({ user, onSubmit, onCancel }) => {
                       />
                       <button
                         onClick={() => removeImage(image.id)}
-                        className="absolute -top-2 -right-2 w-6 h-6 bg-red-500 text-white rounded-full text-xs opacity-0 group-hover:opacity-100 transition-opacity"
+                        className="absolute -top-2 -right-2 w-6 h-6 bg-red-500 text-white rounded-full text-xs opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center"
                       >
                         ×
                       </button>
@@ -633,7 +787,7 @@ const UploadPage = ({ user, onSubmit, onCancel }) => {
                         onChange={(e) =>
                           updateImageCaption(image.id, e.target.value)
                         }
-                        className="absolute bottom-0 left-0 right-0 bg-black/70 text-white text-xs p-1 opacity-0 group-hover:opacity-100 transition-opacity"
+                        className="absolute bottom-0 left-0 right-0 bg-black/70 text-white text-xs p-1 opacity-0 group-hover:opacity-100 transition-opacity rounded-b-lg"
                       />
                     </div>
                   ))}
@@ -654,7 +808,7 @@ const UploadPage = ({ user, onSubmit, onCancel }) => {
                     <div className="flex items-center justify-center space-x-4">
                       <button
                         onClick={() => setAudioRecording(null)}
-                        className="text-red-600 hover:text-red-700"
+                        className="text-red-600 hover:text-red-700 font-medium"
                       >
                         Delete Recording
                       </button>
@@ -671,7 +825,7 @@ const UploadPage = ({ user, onSubmit, onCancel }) => {
                       disabled={isRecording}
                       className={`px-6 py-3 rounded-xl font-semibold transition-colors ${
                         isRecording
-                          ? "bg-red-500 text-white"
+                          ? "bg-red-500 text-white cursor-not-allowed"
                           : "bg-saffron-500 text-white hover:bg-saffron-600"
                       }`}
                     >
@@ -760,7 +914,7 @@ const UploadPage = ({ user, onSubmit, onCancel }) => {
                     <span>{tag}</span>
                     <button
                       onClick={() => removeTag(tag)}
-                      className="text-saffron-600 hover:text-saffron-800"
+                      className="text-saffron-600 hover:text-saffron-800 ml-1"
                     >
                       ×
                     </button>
@@ -851,6 +1005,25 @@ const UploadPage = ({ user, onSubmit, onCancel }) => {
                 preservation!
               </p>
             </div>
+
+            {/* Show user info */}
+            {user && user.id && (
+              <div className="bg-green-50 border border-green-200 rounded-xl p-4">
+                <p className="text-sm text-green-700">
+                  <strong>Submitting as:</strong> {user.name} ({user.email})
+                </p>
+              </div>
+            )}
+
+            {/* Show authentication warning if not logged in */}
+            {(!user || !user.id) && (
+              <div className="bg-red-50 border border-red-200 rounded-xl p-4">
+                <p className="text-sm text-red-700">
+                  <strong>Authentication Required:</strong> You must be logged
+                  in to submit heritage gems. Please sign in before submitting.
+                </p>
+              </div>
+            )}
           </div>
         );
 
@@ -965,7 +1138,7 @@ const UploadPage = ({ user, onSubmit, onCancel }) => {
             ) : (
               <button
                 onClick={handleSubmit}
-                disabled={isSubmitting}
+                disabled={isSubmitting || !user || !user.id}
                 className="btn-heritage px-8 py-3 disabled:opacity-50 disabled:cursor-not-allowed"
               >
                 {isSubmitting ? "Submitting..." : "Submit for Review"}

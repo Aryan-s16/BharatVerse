@@ -1,8 +1,9 @@
 import React, { useState, useRef } from "react";
 import { Upload, X, Image, MapPin, Calendar, Type } from "lucide-react";
 import { toast } from "react-hot-toast";
+import { uploadFileToStorage, insertHeritageGem } from "../lib/supabaseClient";
 
-const UploadForm = ({ onSubmit, onCancel }) => {
+const UploadForm = ({ user, onSubmit, onCancel }) => {
   const [formData, setFormData] = useState({
     title: "",
     description: "",
@@ -86,9 +87,10 @@ const UploadForm = ({ onSubmit, onCancel }) => {
       id: Date.now() + Math.random(),
       file,
       preview: URL.createObjectURL(file),
+      caption: "", // Add caption support
     }));
 
-    setImages((prev) => [...prev, ...newImages].slice(0, 5)); // Max 5 images
+    setImages((prev) => [...prev, ...newImages].slice(0, 8)); // Max 8 images
   };
 
   const removeImage = (id) => {
@@ -101,6 +103,12 @@ const UploadForm = ({ onSubmit, onCancel }) => {
       }
       return updated;
     });
+  };
+
+  const updateImageCaption = (id, caption) => {
+    setImages((prev) =>
+      prev.map((img) => (img.id === id ? { ...img, caption } : img))
+    );
   };
 
   const getCurrentLocation = () => {
@@ -125,9 +133,11 @@ const UploadForm = ({ onSubmit, onCancel }) => {
     }
   };
 
+  // UPDATED HANDLESUBMIT WITH SUPABASE INTEGRATION AND USER ID
   const handleSubmit = async (e) => {
     e.preventDefault();
 
+    // Validation
     if (!formData.title.trim()) {
       toast.error("Title is required");
       return;
@@ -138,23 +148,135 @@ const UploadForm = ({ onSubmit, onCancel }) => {
       return;
     }
 
+    if (!formData.state) {
+      toast.error("State is required");
+      return;
+    }
+
+    if (!formData.city.trim()) {
+      toast.error("City is required");
+      return;
+    }
+
+    if (!formData.category) {
+      toast.error("Category is required");
+      return;
+    }
+
     if (images.length === 0) {
       toast.error("At least one image is required");
+      return;
+    }
+
+    if (!user || !user.id) {
+      toast.error("You must be logged in to submit");
       return;
     }
 
     setIsSubmitting(true);
 
     try {
+      // Start upload process
+      toast.loading("Starting upload...", { id: "upload" });
+
+      // STEP 1: Upload all images to Supabase Storage
+      const uploadedImages = [];
+
+      for (let i = 0; i < images.length; i++) {
+        const image = images[i];
+
+        // Create unique filename
+        const timestamp = Date.now();
+        const random = Math.random().toString(36).substring(2);
+        const extension = image.file.name.split(".").pop();
+        const fileName = `images/${timestamp}-${random}.${extension}`;
+
+        try {
+          toast.loading(`Uploading image ${i + 1}/${images.length}...`, {
+            id: "upload",
+          });
+
+          // Upload to Supabase
+          const result = await uploadFileToStorage(image.file, fileName);
+
+          uploadedImages.push({
+            url: result.url,
+            path: result.path,
+            caption: image.caption || "",
+            originalName: image.file.name,
+            size: image.file.size,
+            type: image.file.type,
+            uploadedAt: new Date().toISOString(),
+          });
+
+          console.log(`Successfully uploaded image ${i + 1}:`, result);
+        } catch (error) {
+          console.error(`Failed to upload ${image.file.name}:`, error);
+          toast.error(`Failed to upload ${image.file.name}: ${error.message}`);
+        }
+      }
+
+      // Check if at least one image uploaded
+      if (uploadedImages.length === 0) {
+        throw new Error("No images uploaded successfully. Please try again.");
+      }
+
+      // STEP 2: Prepare data for database insertion
+      toast.loading("Saving to database...", { id: "upload" });
+
+      // Process tags - convert comma-separated string to array
+      const tagsArray = formData.tags
+        ? formData.tags
+            .split(",")
+            .map((tag) => tag.trim())
+            .filter((tag) => tag.length > 0)
+        : [];
+
       const submissionData = {
-        ...formData,
-        images: images.map((img) => img.file),
-        submittedAt: new Date().toISOString(),
+        title: formData.title.trim(),
+        description: formData.description.trim(),
+        cultural_significance: formData.culturalSignificance.trim() || null,
+        state: formData.state,
+        city: formData.city.trim(),
+        category: formData.category,
+        coordinates: {
+          lat: formData.coordinates.lat
+            ? parseFloat(formData.coordinates.lat)
+            : null,
+          lng: formData.coordinates.lng
+            ? parseFloat(formData.coordinates.lng)
+            : null,
+        },
+        visit_date: formData.visitDate || null,
+        best_time_to_visit: formData.bestTimeToVisit.trim() || null,
+        how_to_reach: null,
+        accessibility: formData.accessibility.trim() || null,
+        local_tips: formData.localContact.trim() || null,
+        nearby_attractions: [],
+        tags: tagsArray,
+        is_hidden: formData.isHidden,
+        submitter_info: {
+          canContact: true,
+        },
+        submitter_id: user.id,
+        images: uploadedImages,
+        audio_url: null,
+        submitted_at: new Date().toISOString(),
         status: "pending_review",
       };
 
-      await onSubmit(submissionData);
-      toast.success("Submission sent for review!");
+      console.log("Prepared submission data:", submissionData);
+
+      // STEP 3: Insert into database
+      const result = await insertHeritageGem(submissionData);
+
+      console.log("Successfully submitted heritage gem:", result);
+
+      // Success!
+      toast.success(`🎉 "${formData.title}" submitted for review!`, {
+        id: "upload",
+        duration: 5000,
+      });
 
       // Reset form
       setFormData({
@@ -173,9 +295,32 @@ const UploadForm = ({ onSubmit, onCancel }) => {
         localContact: "",
       });
       setImages([]);
+
+      // Call original onSubmit if exists (for parent component)
+      if (onSubmit) {
+        await onSubmit(result);
+      }
     } catch (error) {
       console.error("Submission error:", error);
-      toast.error("Failed to submit. Please try again.");
+
+      let errorMessage = "Upload failed. Please try again.";
+      if (
+        error.message.includes("network") ||
+        error.message.includes("fetch")
+      ) {
+        errorMessage = "Network error. Check your internet connection.";
+      } else if (error.message.includes("storage")) {
+        errorMessage = "File upload failed. Check file sizes.";
+      } else if (
+        error.message.includes("database") ||
+        error.message.includes("insert")
+      ) {
+        errorMessage = "Database error. Please try again or contact support.";
+      } else if (error.message) {
+        errorMessage = error.message;
+      }
+
+      toast.error(errorMessage, { id: "upload", duration: 6000 });
     } finally {
       setIsSubmitting(false);
     }
@@ -216,18 +361,23 @@ const UploadForm = ({ onSubmit, onCancel }) => {
   ];
 
   const categories = [
-    "Temple",
-    "Fort",
-    "Palace",
+    "Hidden Tourist Place",
+    "Ancient Temple",
+    "Historical Fort",
+    "Royal Palace",
     "Archaeological Site",
     "Natural Heritage",
-    "Folk Art",
+    "Folk Art Tradition",
     "Traditional Craft",
     "Festival Site",
-    "Historical Monument",
+    "Architectural Marvel",
     "Cultural Landscape",
-    "Local Tradition",
-    "Hidden Gem",
+    "Hidden Village",
+    "Sacred Grove",
+    "Stepwell",
+    "Cave Complex",
+    "Rock Art",
+    "Living Heritage",
     "Other",
   ];
 
@@ -415,7 +565,7 @@ const UploadForm = ({ onSubmit, onCancel }) => {
                   Drag & drop images or click to browse
                 </p>
                 <p className="text-sm text-gray-600">
-                  Upload up to 5 high-quality images (max 10MB each)
+                  Upload up to 8 high-quality images (max 10MB each)
                 </p>
               </div>
 
@@ -431,7 +581,7 @@ const UploadForm = ({ onSubmit, onCancel }) => {
 
             {/* Image Previews */}
             {images.length > 0 && (
-              <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-4">
+              <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
                 {images.map((image) => (
                   <div key={image.id} className="relative group">
                     <img
@@ -446,6 +596,15 @@ const UploadForm = ({ onSubmit, onCancel }) => {
                     >
                       <X size={16} />
                     </button>
+                    <input
+                      type="text"
+                      placeholder="Add caption..."
+                      value={image.caption}
+                      onChange={(e) =>
+                        updateImageCaption(image.id, e.target.value)
+                      }
+                      className="absolute bottom-0 left-0 right-0 bg-black/70 text-white text-xs p-1 opacity-0 group-hover:opacity-100 transition-opacity rounded-b-lg"
+                    />
                   </div>
                 ))}
               </div>
