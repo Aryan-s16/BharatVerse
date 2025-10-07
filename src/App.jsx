@@ -33,6 +33,12 @@ import {
   hiddenGemsData,
 } from "./utils/data";
 
+const dummyUser = {
+  id: "550e8400-e29b-41c4-a716-446655440000", // valid UUID string
+  name: "Heritage Explorer",
+  email: "explorer@bharatverse.com",
+};
+
 // Create react-query client
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -74,18 +80,13 @@ function App() {
     const initializeApp = async () => {
       try {
         await new Promise((res) => setTimeout(res, 2000)); // Simulate loading
-
-        const savedUser = localStorage.getItem("bharatverse_user");
-        if (savedUser) {
-          login(JSON.parse(savedUser));
-        }
+        login(dummyUser); // Always log in as dummy user for now
       } catch (error) {
         console.error("App initialization failed:", error);
       } finally {
         setIsLoading(false);
       }
     };
-
     initializeApp();
   }, [login]);
 
