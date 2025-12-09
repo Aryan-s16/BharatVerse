@@ -21,8 +21,9 @@ import ChatPage from "./pages/ChatPage";
 import MapPage from "./pages/MapPage";
 import AccountPage from "./pages/AccountPage";
 import UploadPage from "./pages/UploadPage";
-import TourPage360 from "./pages/TourPage360"; // Adjust path as per your structure
+import TourPage360 from "./pages/TourPage360";
 import StoryTellingPage from "./pages/StoryTellingPage";
+
 // Hooks and Utils
 import { useAuth } from "./hooks/useAuth";
 import { useLocalStorage } from "./hooks/useLocalStorage";
@@ -35,17 +36,16 @@ import {
 } from "./utils/data";
 
 const dummyUser = {
-  id: "550e8400-e29b-41c4-a716-446655440000", // valid UUID string
+  id: "550e8400-e29b-41c4-a716-446655440000",
   name: "Heritage Explorer",
   email: "explorer@bharatverse.com",
 };
 
-// Create react-query client
 const queryClient = new QueryClient({
   defaultOptions: {
     queries: {
-      staleTime: 5 * 60 * 1000, // 5 minutes stale time
-      cacheTime: 10 * 60 * 1000, // 10 minutes cache time
+      staleTime: 5 * 60 * 1000,
+      cacheTime: 10 * 60 * 1000,
     },
   },
 });
@@ -56,16 +56,13 @@ function App() {
   const [searchQuery, setSearchQuery] = useState("");
   const [isLoading, setIsLoading] = useState(true);
 
-  // User authentication management
   const { user, login, logout, isAuthenticated } = useAuth();
 
-  // User bookmarks saved in localStorage
   const [bookmarks, setBookmarks] = useLocalStorage(
     "bharatverse_bookmarks",
     []
   );
 
-  // User progress saved in localStorage
   const [userProgress, setUserProgress] = useLocalStorage(
     "bharatverse_progress",
     {
@@ -76,12 +73,11 @@ function App() {
     }
   );
 
-  // App initialization logic with simulated loading and auto-login
   useEffect(() => {
     const initializeApp = async () => {
       try {
-        await new Promise((res) => setTimeout(res, 2000)); // Simulate loading
-        login(dummyUser); // Always log in as dummy user for now
+        await new Promise((res) => setTimeout(res, 2000));
+        login(dummyUser);
       } catch (error) {
         console.error("App initialization failed:", error);
       } finally {
@@ -91,14 +87,12 @@ function App() {
     initializeApp();
   }, [login]);
 
-  // Handle page changes including selected item, scroll to top smoothly
   const handlePageChange = (page, item = null) => {
     setCurrentPage(page);
     setSelectedItem(item);
     window.scrollTo({ top: 0, behavior: "smooth" });
   };
 
-  // Add an item to bookmarks if not already present
   const addBookmark = (item) => {
     if (!bookmarks.find((b) => b.id === item.id && b.type === item.type)) {
       const newBookmarks = [
@@ -111,7 +105,6 @@ function App() {
     return false;
   };
 
-  // Remove an item from bookmarks
   const removeBookmark = (itemId, itemType) => {
     const filtered = bookmarks.filter(
       (b) => !(b.id === itemId && b.type === itemType)
@@ -119,12 +112,10 @@ function App() {
     setBookmarks(filtered);
   };
 
-  // Check if an item is bookmarked
   const isBookmarked = (itemId, itemType) => {
     return bookmarks.some((b) => b.id === itemId && b.type === itemType);
   };
 
-  // Update user progress state
   const updateProgress = (type, data) => {
     setUserProgress((prev) => ({
       ...prev,
@@ -136,7 +127,6 @@ function App() {
     }));
   };
 
-  // Renders the current page based on currentPage and selectedItem
   const renderCurrentPage = () => {
     const pageProps = {
       user,
@@ -158,7 +148,6 @@ function App() {
         return <HomePage {...pageProps} />;
       case "360tour":
         return <TourPage360 {...pageProps} onPageChange={handlePageChange} />;
-
       case "states":
         return <StatesPage {...pageProps} states={statesData} />;
       case "heritage":
@@ -190,7 +179,6 @@ function App() {
     }
   };
 
-  // Show loading screen while initializing app
   if (isLoading) {
     return (
       <div className="min-h-screen bg-gradient-to-br from-orange-50 via-red-50 to-yellow-50 flex items-center justify-center">
@@ -199,7 +187,7 @@ function App() {
             <div className="w-20 h-20 bg-gradient-to-tr from-yellow-400 to-red-500 rounded-2xl flex items-center justify-center mx-auto mb-4 animate-pulse">
               <span className="text-white text-4xl">🕌</span>
             </div>
-            <h1 className="text-4xl font-heritage font-bold bg-clip-text text-transparent bg-gradient-to-r from-yellow-400 to-red-500">
+            <h1 className="text-4xl font-bold bg-clip-text text-transparent bg-gradient-to-r from-yellow-400 to-red-500">
               BharatVerse
             </h1>
             <p className="text-gray-600 mt-2">Loading India's Heritage...</p>
@@ -211,112 +199,98 @@ function App() {
   }
 
   return (
-    <QueryClientProvider client={queryClient}>
-      <div className="min-h-screen bg-gradient-to-br from-orange-50 via-red-50 to-yellow-50 relative">
-        <Header
-          currentPage={currentPage}
-          onPageChange={handlePageChange}
-          user={user}
-          isAuthenticated={isAuthenticated}
-          onLogin={login}
-          onLogout={logout}
-          searchQuery={searchQuery}
-          onSearchChange={setSearchQuery}
-        />
-        <main className="min-h-screen pt-17">{renderCurrentPage()}</main>
-        <Footer />
-        
-        {/* ✨ BEAUTIFUL STORYTELLING FLOATING BUTTON - HOME PAGE ONLY ✨ */}
-        {currentPage === "home" && (
+    <>
+      <QueryClientProvider client={queryClient}>
+        <div className="min-h-screen bg-gradient-to-br from-orange-50 via-red-50 to-yellow-50">
+          <Header
+            currentPage={currentPage}
+            onPageChange={handlePageChange}
+            user={user}
+            isAuthenticated={isAuthenticated}
+            onLogin={login}
+            onLogout={logout}
+            searchQuery={searchQuery}
+            onSearchChange={setSearchQuery}
+          />
+          <main className="min-h-screen pt-17">{renderCurrentPage()}</main>
+          <Footer />
+          <Toaster
+            position="top-right"
+            toastOptions={{
+              duration: 4000,
+              style: {
+                background: "#fff",
+                color: "#374151",
+                boxShadow:
+                  "0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04)",
+                borderRadius: "12px",
+                padding: "16px",
+              },
+              success: {
+                style: { borderLeft: "4px solid #10b981" },
+              },
+              error: {
+                style: { borderLeft: "4px solid #ef4444" },
+              },
+            }}
+          />
+        </div>
+      </QueryClientProvider>
+
+      {/* ✨ MAGICAL STORY BUTTON - HOME PAGE ONLY - BOTTOM LEFT ✨ */}
+      {!isLoading && currentPage === "home" && (
+        <div className="fixed bottom-6 left-6 z-[10000] pointer-events-auto">
           <button
             onClick={() => handlePageChange("story")}
-            className="fixed bottom-8 left-8 z-[9999] w-20 h-20 rounded-2xl shadow-2xl group hover:scale-110 active:scale-95 transition-all duration-300 ease-out hover:shadow-3xl bg-gradient-to-br from-purple-600 via-indigo-600 to-pink-600 border-4 border-white/20 backdrop-blur-sm"
-            title="Discover Chronicles of Bharat - Magical Stories"
-            aria-label="Open Storytelling"
+            className="group relative w-16 h-16 rounded-3xl bg-gradient-to-br from-purple-500 via-pink-500 to-orange-500 shadow-2xl hover:shadow-purple-500/50 hover:scale-110 active:scale-95 transition-all duration-300 border-4 border-white/30 backdrop-blur-xl"
+            title="✨ Chronicles of Bharat - Magical Stories"
           >
-            {/* Animated Background Glow */}
-            <div className="absolute inset-0 rounded-2xl bg-gradient-to-r from-purple-400/30 via-indigo-400/30 to-pink-400/30 blur-xl animate-pulse opacity-75 group-hover:opacity-100 transition-all duration-500"></div>
+            {/* Glow Aura */}
+            <div className="absolute -inset-2 bg-gradient-to-r from-purple-400 via-pink-400 to-orange-400 rounded-3xl blur-xl opacity-60 group-hover:opacity-90 animate-pulse"></div>
             
-            {/* Magical Orb Effect */}
-            <div className="absolute inset-2 bg-gradient-to-br from-white/20 to-transparent rounded-xl animate-ping-slow"></div>
+            {/* Pulsing Ring */}
+            <div className="absolute inset-1 bg-gradient-to-r from-white/30 to-transparent rounded-2xl animate-ping"></div>
             
-            {/* Main Content */}
-            <div className="relative flex flex-col items-center justify-center h-full p-2">
-              {/* Book Icon with Glow */}
+            {/* Main Button */}
+            <div className="relative w-full h-full flex flex-col items-center justify-center p-2 rounded-3xl bg-black/20 backdrop-blur-2xl border-2 border-white/40">
               <BookOpen 
-                size={24} 
-                className="text-white drop-shadow-lg group-hover:drop-shadow-2xl group-hover:scale-110 transition-all duration-300 animate-bounce-slow"
+                size={22} 
+                className="text-white drop-shadow-2xl group-hover:scale-110 transition-transform duration-200 animate-bounce"
                 strokeWidth={2.5}
               />
-              
-              {/* Tiny Story Label */}
-              <span className="text-xs font-bold text-white/90 tracking-wider mt-1 group-hover:text-white transition-colors">
-                Stories
-              </span>
+              <span className="text-[10px] font-bold text-white/95 mt-1 tracking-widest">Stories</span>
             </div>
             
-            {/* Floating Particles */}
-            <div className="absolute w-2 h-2 bg-yellow-300/80 rounded-full top-1 right-1 animate-float-1"></div>
-            <div className="absolute w-1.5 h-1.5 bg-pink-300/80 rounded-full bottom-1 left-1 animate-float-2"></div>
-            <div className="absolute w-2 h-2 bg-indigo-300/80 rounded-full top-2 left-2 animate-float-3"></div>
+            {/* Magic Particles */}
+            <div className="absolute w-2 h-2 bg-yellow-400/90 rounded-full top-1 right-1 animate-ping"></div>
+            <div className="absolute w-1.5 h-1.5 bg-pink-400/90 rounded-full bottom-1 left-1 animate-pulse delay-150"></div>
           </button>
-        )}
+        </div>
+      )}
 
-        <Toaster
-          position="top-right"
-          toastOptions={{
-            duration: 4000,
-            style: {
-              background: "#fff",
-              color: "#374151",
-              boxShadow:
-                "0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04)",
-              borderRadius: "12px",
-              padding: "16px",
-            },
-            success: {
-              style: { borderLeft: "4px solid #10b981" },
-            },
-            error: {
-              style: { borderLeft: "4px solid #ef4444" },
-            },
-          }}
-        />
-
-        {/* ✨ CSS Animations for Story Button */}
-        <style jsx>{`
-          @keyframes bounce-slow {
-            0%, 100% { transform: translateY(0); }
-            50% { transform: translateY(-8px); }
+      {/* 🎨 CSS for Story Button Animations */}
+      <style jsx global>{`
+        @keyframes bounce {
+          0%, 100% { transform: translateY(-25%); }
+          50% { transform: translateY(-40%); }
+        }
+        .animate-bounce {
+          animation: bounce 2s infinite;
+        }
+        @keyframes ping {
+          75%, 100% { 
+            transform: scale(2); 
+            opacity: 0; 
           }
-          @keyframes ping-slow {
-            0% { transform: scale(1); opacity: 1; }
-            75%, 100% { transform: scale(1.3); opacity: 0; }
-          }
-          @keyframes float-1 {
-            0%, 100% { transform: translateY(0px) rotate(0deg); opacity: 0.8; }
-            33% { transform: translateY(-6px) rotate(120deg); opacity: 1; }
-            66% { transform: translateY(-3px) rotate(240deg); opacity: 0.9; }
-          }
-          @keyframes float-2 {
-            0%, 100% { transform: translateY(0px) rotate(0deg); opacity: 0.8; }
-            33% { transform: translateY(-4px) rotate(-120deg); opacity: 1; }
-            66% { transform: translateY(-8px) rotate(-240deg); opacity: 0.9; }
-          }
-          @keyframes float-3 {
-            0%, 100% { transform: translateY(0px) rotate(0deg); opacity: 0.8; }
-            33% { transform: translateY(-5px) rotate(60deg); opacity: 1; }
-            66% { transform: translateY(-2px) rotate(120deg); opacity: 0.9; }
-          }
-          
-          .animate-bounce-slow { animation: bounce-slow 2.5s ease-in-out infinite; }
-          .animate-ping-slow { animation: ping-slow 2s cubic-bezier(0, 0, 0.2, 1) infinite; }
-          .animate-float-1 { animation: float-1 3s ease-in-out infinite; }
-          .animate-float-2 { animation: float-2 3.5s ease-in-out infinite; }
-          .animate-float-3 { animation: float-3 4s ease-in-out infinite; }
-        `}</style>
-      </div>
-    </QueryClientProvider>
+        }
+        .animate-ping {
+          animation: ping 2s cubic-bezier(0, 0, 0.2, 1) infinite;
+        }
+        .delay-150 {
+          animation-delay: 0.15s;
+        }
+      `}</style>
+    </>
   );
 }
 
