@@ -1,6 +1,6 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Client } from "@gradio/client";
+import { client } from "@gradio/client";
 
 // --- Imports ---
 // Video moved to public/storytelling_bg.mp4 to avoid bundle size issues
@@ -392,7 +392,7 @@ const StoryTellingPage = ({ onBack }) => {
         const hfToken = ""; // Configured in Secrets
 
         try {
-            const client = await Client.connect("bharatverse11/story_audio_backend");
+            const client = await client.connect("bharatverse11/story_audio_backend");
             const result = await client.predict("/predict", [
                 prompt.title,
                 prompt.description,
@@ -768,3 +768,4 @@ const StoryTellingPage = ({ onBack }) => {
 };
 
 export default StoryTellingPage;
+
