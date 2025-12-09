@@ -21,8 +21,9 @@ import ChatPage from "./pages/ChatPage";
 import MapPage from "./pages/MapPage";
 import AccountPage from "./pages/AccountPage";
 import UploadPage from "./pages/UploadPage";
-import TourPage360 from "./pages/TourPage360"; // Adjust path as per your structure
+import TourPage360 from "./pages/TourPage360";
 import StoryTellingPage from "./pages/StoryTellingPage";
+
 // Hooks and Utils
 import { useAuth } from "./hooks/useAuth";
 import { useLocalStorage } from "./hooks/useLocalStorage";
@@ -35,7 +36,7 @@ import {
 } from "./utils/data";
 
 const dummyUser = {
-  id: "550e8400-e29b-41c4-a716-446655440000", // valid UUID string
+  id: "550e8400-e29b-41c4-a716-446655440000",
   name: "Heritage Explorer",
   email: "explorer@bharatverse.com",
 };
@@ -44,8 +45,8 @@ const dummyUser = {
 const queryClient = new QueryClient({
   defaultOptions: {
     queries: {
-      staleTime: 5 * 60 * 1000, // 5 minutes stale time
-      cacheTime: 10 * 60 * 1000, // 10 minutes cache time
+      staleTime: 5 * 60 * 1000, // 5 minutes
+      cacheTime: 10 * 60 * 1000, // 10 minutes
     },
   },
 });
@@ -56,16 +57,13 @@ function App() {
   const [searchQuery, setSearchQuery] = useState("");
   const [isLoading, setIsLoading] = useState(true);
 
-  // User authentication management
   const { user, login, logout, isAuthenticated } = useAuth();
 
-  // User bookmarks saved in localStorage
   const [bookmarks, setBookmarks] = useLocalStorage(
     "bharatverse_bookmarks",
     []
   );
 
-  // User progress saved in localStorage
   const [userProgress, setUserProgress] = useLocalStorage(
     "bharatverse_progress",
     {
@@ -76,12 +74,11 @@ function App() {
     }
   );
 
-  // App initialization logic with simulated loading and auto-login
   useEffect(() => {
     const initializeApp = async () => {
       try {
-        await new Promise((res) => setTimeout(res, 2000)); // Simulate loading
-        login(dummyUser); // Always log in as dummy user for now
+        await new Promise((res) => setTimeout(res, 2000));
+        login(dummyUser);
       } catch (error) {
         console.error("App initialization failed:", error);
       } finally {
@@ -91,14 +88,12 @@ function App() {
     initializeApp();
   }, [login]);
 
-  // Handle page changes including selected item, scroll to top smoothly
   const handlePageChange = (page, item = null) => {
     setCurrentPage(page);
     setSelectedItem(item);
     window.scrollTo({ top: 0, behavior: "smooth" });
   };
 
-  // Add an item to bookmarks if not already present
   const addBookmark = (item) => {
     if (!bookmarks.find((b) => b.id === item.id && b.type === item.type)) {
       const newBookmarks = [
@@ -111,7 +106,6 @@ function App() {
     return false;
   };
 
-  // Remove an item from bookmarks
   const removeBookmark = (itemId, itemType) => {
     const filtered = bookmarks.filter(
       (b) => !(b.id === itemId && b.type === itemType)
@@ -119,24 +113,21 @@ function App() {
     setBookmarks(filtered);
   };
 
-  // Check if an item is bookmarked
   const isBookmarked = (itemId, itemType) => {
     return bookmarks.some((b) => b.id === itemId && b.type === itemType);
   };
 
-  // Update user progress state
   const updateProgress = (type, data) => {
     setUserProgress((prev) => ({
       ...prev,
       [type]: Array.isArray(prev[type])
         ? [...prev[type], data]
         : typeof prev[type] === "number"
-          ? prev[type] + data
-          : data,
+        ? prev[type] + data
+        : data,
     }));
   };
 
-  // Renders the current page based on currentPage and selectedItem
   const renderCurrentPage = () => {
     const pageProps = {
       user,
@@ -158,7 +149,6 @@ function App() {
         return <HomePage {...pageProps} />;
       case "360tour":
         return <TourPage360 {...pageProps} onPageChange={handlePageChange} />;
-
       case "states":
         return <StatesPage {...pageProps} states={statesData} />;
       case "heritage":
@@ -190,7 +180,6 @@ function App() {
     }
   };
 
-  // Show loading screen while initializing app
   if (isLoading) {
     return (
       <div className="min-h-screen bg-gradient-to-br from-orange-50 via-red-50 to-yellow-50 flex items-center justify-center">
@@ -223,8 +212,11 @@ function App() {
           searchQuery={searchQuery}
           onSearchChange={setSearchQuery}
         />
-        <main className="min-h-screen pt-17">{renderCurrentPage()}</main>
+
+        <main className="min-h-screen pt-16">{renderCurrentPage()}</main>
+
         <Footer />
+
         <Toaster
           position="top-right"
           toastOptions={{
@@ -245,92 +237,51 @@ function App() {
             },
           }}
         />
-        {(currentPage !== "story") && (
+
+        {/* 🔮 Floating Story Button (always visible except on story page) */}
+        {currentPage !== "story" && (
           <button
             onClick={() => handlePageChange("story")}
-            className="story-trigger group relative z-50 outline-none focus:outline-none focus:ring-0"
+            className="fixed bottom-6 left-6 z-50 group outline-none focus:outline-none"
             title="Chronicles of Bharat - Interactive Stories"
           >
-            {/* Ethereal Aura - Amber/Purple Mix */}
-            <div className="absolute inset-0 rounded-full bg-gradient-to-r from-indigo-600 to-amber-600 blur-[50px] opacity-30 group-hover:opacity-60 transition-opacity duration-1000 animate-pulse-slow"></div>
+            {/* Glow aura */}
+            <div className="absolute inset-0 rounded-full bg-gradient-to-r from-indigo-600 to-amber-500 blur-3xl opacity-40 group-hover:opacity-70 transition-opacity duration-700" />
 
             <div className="relative w-24 h-24 flex items-center justify-center">
-              {/* Outer Rotating Ring - Dashed Gold */}
-              <div className="absolute inset-0 border-[2px] border-dashed border-amber-500/30 rounded-full w-full h-full animate-spin-slow group-hover:border-amber-500/60 transition-colors"></div>
+              {/* Outer ring */}
+              <div className="absolute inset-0 rounded-full border border-amber-300/50 animate-spin [animation-duration:8s]" />
 
-              {/* Counter-Rotating Inner Ring */}
-              <div className="absolute inset-1 border border-indigo-400/30 rounded-full w-[calc(100%-8px)] h-[calc(100%-8px)] m-auto animate-spin-slow-reverse"></div>
+              {/* Inner ring */}
+              <div className="absolute inset-2 rounded-full border border-indigo-300/50 animate-spin [animation-duration:12s] [animation-direction:reverse]" />
 
-              {/* Main Orb */}
-              <div className="relative w-20 h-20 rounded-full bg-[#1a103c] shadow-[0_0_20px_rgba(0,0,0,0.5)] border-2 border-amber-500/40 flex flex-col items-center justify-center transform group-hover:scale-105 active:scale-95 transition-all duration-300 overflow-hidden z-20 group-hover:border-amber-400 group-hover:shadow-[0_0_30px_rgba(245,158,11,0.3)]">
+              {/* Main orb */}
+              <div className="relative w-20 h-20 rounded-full bg-gradient-to-b from-indigo-900 via-indigo-800 to-slate-900 border border-amber-400/60 shadow-xl flex flex-col items-center justify-center group-hover:scale-105 active:scale-95 transition-transform duration-300 overflow-hidden">
+                {/* Subtle dotted pattern */}
+                <div
+                  className="absolute inset-0 opacity-20"
+                  style={{
+                    backgroundImage:
+                      "radial-gradient(#fbbf24 1px, transparent 1px)",
+                    backgroundSize: "8px 8px",
+                  }}
+                />
 
-                {/* Rich Background */}
-                <div className="absolute inset-0 bg-gradient-to-b from-indigo-900 via-[#2a1b4e] to-[#1a103c]"></div>
+                {/* Scroll icon */}
+                <Scroll
+                  size={32}
+                  strokeWidth={1.6}
+                  className="text-amber-200 drop-shadow group-hover:text-amber-300 transition-colors duration-300 relative"
+                />
 
-                {/* Animated Pattern */}
-                <div className="absolute inset-0 opacity-20" style={{ backgroundImage: 'radial-gradient(#fbbf24 1px, transparent 1px)', backgroundSize: '8px 8px' }}></div>
-
-                {/* Shine */}
-                <div className="absolute -inset-full top-0 block h-full w-1/2 -skew-x-12 bg-gradient-to-r from-transparent to-white opacity-20 left-full animate-shine" />
-
-                {/* Icon */}
-                <Scroll size={32} className="text-amber-200 relative z-20 drop-shadow-[0_2px_4px_rgba(0,0,0,0.8)] group-hover:text-amber-400 transition-colors duration-300" strokeWidth={1.5} />
-
-                {/* Text */}
-                <span className="relative z-20 font-cinzel text-[8px] text-amber-100/90 mt-1 tracking-[0.2em] uppercase font-bold group-hover:text-white transition-colors">Stories</span>
+                {/* Label */}
+                <span className="mt-1 text-[9px] tracking-[0.18em] uppercase font-semibold text-amber-100 group-hover:text-white">
+                  Stories
+                </span>
               </div>
             </div>
           </button>
         )}
-
-        {/* 🎨 Advanced CSS for the Button */}
-        <style>{`
-          .font-cinzel { font-family: 'Cinzel', serif; }
-          
-          .story-trigger {
-            position: fixed;
-            bottom: 40px;
-            left: 40px;
-            z-index: 1000;
-            cursor: pointer;
-            transition: transform 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
-          }
-          
-          .story-trigger:hover {
-            transform: translateY(-5px);
-          }
-          
-          @keyframes spin-slow {
-            from { transform: rotate(0deg); }
-            to { transform: rotate(360deg); }
-          }
-          
-          @keyframes spin-slow-reverse {
-            from { transform: rotate(360deg); }
-            to { transform: rotate(0deg); }
-          }
-
-          .animate-spin-slow {
-            animation: spin-slow 8s linear infinite;
-          }
-          
-          @keyframes shine {
-            100% { left: 125%; }
-            0% { left: -125%; }
-          }
-          
-          .animate-shine {
-            animation: shine 4s linear infinite;
-          }
-          
-          .animate-spin-slow-reverse {
-            animation: spin-slow-reverse 12s linear infinite;
-          }
-          
-          .animate-pulse-slow {
-            animation: pulse 4s cubic-bezier(0.4, 0, 0.6, 1) infinite;
-          }
-        `}</style>
       </div>
     </QueryClientProvider>
   );
