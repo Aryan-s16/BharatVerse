@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from "react";
 import { QueryClient, QueryClientProvider } from "react-query";
 import { Toaster } from "react-hot-toast";
+import { Scroll } from "lucide-react";
 
 // Components
 import Header from "./components/Header";
@@ -130,8 +131,8 @@ function App() {
       [type]: Array.isArray(prev[type])
         ? [...prev[type], data]
         : typeof prev[type] === "number"
-        ? prev[type] + data
-        : data,
+          ? prev[type] + data
+          : data,
     }));
   };
 
