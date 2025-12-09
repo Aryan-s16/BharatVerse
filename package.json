@@ -10,6 +10,7 @@
     "preview": "vite preview"
   },
   "dependencies": {
+    "@gradio/client": "^0.15.0",
     "@supabase/supabase-js": "^2.58.0",
     "axios": "^1.12.2",
     "clsx": "^2.1.1",
