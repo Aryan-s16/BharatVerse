@@ -21,7 +21,7 @@ import MapPage from "./pages/MapPage";
 import AccountPage from "./pages/AccountPage";
 import UploadPage from "./pages/UploadPage";
 import TourPage360 from "./pages/TourPage360"; // Adjust path as per your structure
-
+import StoryTellingPage from "./pages/StoryTellingPage";
 // Hooks and Utils
 import { useAuth } from "./hooks/useAuth";
 import { useLocalStorage } from "./hooks/useLocalStorage";
@@ -182,6 +182,8 @@ function App() {
         return <AccountPage {...pageProps} />;
       case "upload":
         return <UploadPage {...pageProps} />;
+      case "story":
+        return <StoryTellingPage onBack={() => handlePageChange("home")} />;
       default:
         return <HomePage {...pageProps} />;
     }
@@ -242,6 +244,92 @@ function App() {
             },
           }}
         />
+        {(currentPage !== "salahkar" && currentPage !== "story") && (
+          <button
+            onClick={() => handlePageChange("story")}
+            className="story-trigger group relative z-50 outline-none focus:outline-none focus:ring-0"
+            title="Chronicles of Bharat - Interactive Stories"
+          >
+            {/* Ethereal Aura - Amber/Purple Mix */}
+            <div className="absolute inset-0 rounded-full bg-gradient-to-r from-indigo-600 to-amber-600 blur-[50px] opacity-30 group-hover:opacity-60 transition-opacity duration-1000 animate-pulse-slow"></div>
+
+            <div className="relative w-24 h-24 flex items-center justify-center">
+              {/* Outer Rotating Ring - Dashed Gold */}
+              <div className="absolute inset-0 border-[2px] border-dashed border-amber-500/30 rounded-full w-full h-full animate-spin-slow group-hover:border-amber-500/60 transition-colors"></div>
+
+              {/* Counter-Rotating Inner Ring */}
+              <div className="absolute inset-1 border border-indigo-400/30 rounded-full w-[calc(100%-8px)] h-[calc(100%-8px)] m-auto animate-spin-slow-reverse"></div>
+
+              {/* Main Orb */}
+              <div className="relative w-20 h-20 rounded-full bg-[#1a103c] shadow-[0_0_20px_rgba(0,0,0,0.5)] border-2 border-amber-500/40 flex flex-col items-center justify-center transform group-hover:scale-105 active:scale-95 transition-all duration-300 overflow-hidden z-20 group-hover:border-amber-400 group-hover:shadow-[0_0_30px_rgba(245,158,11,0.3)]">
+
+                {/* Rich Background */}
+                <div className="absolute inset-0 bg-gradient-to-b from-indigo-900 via-[#2a1b4e] to-[#1a103c]"></div>
+
+                {/* Animated Pattern */}
+                <div className="absolute inset-0 opacity-20" style={{ backgroundImage: 'radial-gradient(#fbbf24 1px, transparent 1px)', backgroundSize: '8px 8px' }}></div>
+
+                {/* Shine */}
+                <div className="absolute -inset-full top-0 block h-full w-1/2 -skew-x-12 bg-gradient-to-r from-transparent to-white opacity-20 left-full animate-shine" />
+
+                {/* Icon */}
+                <Scroll size={32} className="text-amber-200 relative z-20 drop-shadow-[0_2px_4px_rgba(0,0,0,0.8)] group-hover:text-amber-400 transition-colors duration-300" strokeWidth={1.5} />
+
+                {/* Text */}
+                <span className="relative z-20 font-cinzel text-[8px] text-amber-100/90 mt-1 tracking-[0.2em] uppercase font-bold group-hover:text-white transition-colors">Stories</span>
+              </div>
+            </div>
+          </button>
+        )}
+
+        {/* 🎨 Advanced CSS for the Button */}
+        <style>{`
+          .font-cinzel { font-family: 'Cinzel', serif; }
+          
+          .story-trigger {
+            position: fixed;
+            bottom: 40px;
+            left: 40px;
+            z-index: 1000;
+            cursor: pointer;
+            transition: transform 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+          }
+          
+          .story-trigger:hover {
+            transform: translateY(-5px);
+          }
+          
+          @keyframes spin-slow {
+            from { transform: rotate(0deg); }
+            to { transform: rotate(360deg); }
+          }
+          
+          @keyframes spin-slow-reverse {
+            from { transform: rotate(360deg); }
+            to { transform: rotate(0deg); }
+          }
+
+          .animate-spin-slow {
+            animation: spin-slow 8s linear infinite;
+          }
+          
+          @keyframes shine {
+            100% { left: 125%; }
+            0% { left: -125%; }
+          }
+          
+          .animate-shine {
+            animation: shine 4s linear infinite;
+          }
+          
+          .animate-spin-slow-reverse {
+            animation: spin-slow-reverse 12s linear infinite;
+          }
+          
+          .animate-pulse-slow {
+            animation: pulse 4s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+          }
+        `}</style>
       </div>
     </QueryClientProvider>
   );
