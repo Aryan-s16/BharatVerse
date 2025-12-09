@@ -249,7 +249,7 @@ function App() {
         {(currentPage !== "story") && (
           <button
             onClick={() => handlePageChange("story")}
-            className="story-trigger group relative z-50 outline-none focus:outline-none focus:ring-0"
+            className="story-trigger group relative z-[9999] outline-none focus:outline-none focus:ring-0"
             title="Chronicles of Bharat - Interactive Stories"
           >
             {/* 1. Deep  Aura (Background) */}
@@ -315,8 +315,8 @@ function App() {
           .story-trigger {
             position: fixed;
             bottom: 40px;
-            left: 40px;
-            z-index: 1000;
+            right: 40px;
+            z-index: 9999;
             cursor: pointer;
             transition: transform 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
           }
