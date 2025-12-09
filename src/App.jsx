@@ -244,7 +244,7 @@ function App() {
             },
           }}
         />
-        {(currentPage !== "salahkar" && currentPage !== "story") && (
+        {(currentPage !== "story") && (
           <button
             onClick={() => handlePageChange("story")}
             className="story-trigger group relative z-50 outline-none focus:outline-none focus:ring-0"
